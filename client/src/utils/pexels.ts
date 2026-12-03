@@ -1,6 +1,4 @@
-import { createClient } from "pexels";
-
-const pexelClient = createClient(import.meta.env.VITE_PEXELS_API_KEY);
+import { customFetch } from "./customAxios";
 
 export const generateImage = async ({
   query,
@@ -10,14 +8,12 @@ export const generateImage = async ({
   per_page?: number;
 }): Promise<string | string[] | null> => {
   try {
-    const response = await pexelClient.photos.search({ query, per_page });
-    if ("photos" in response) {
-      return per_page === 1
-        ? response?.photos?.[0]?.src?.original
-        : response.photos.map((photo) => photo.src.original);
-    }
-    return null;
-  } catch (error) {
+    const { data } = await customFetch.post<string | string[] | null>(
+      "/tours/images",
+      { query, per_page },
+    );
+    return data;
+  } catch {
     return null;
   }
 };

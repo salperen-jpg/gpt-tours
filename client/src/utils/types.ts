@@ -10,7 +10,7 @@ export type UserResponse = {
 
 export type ChatMessage = {
   content: string | null;
-  role: string;
+  role: "user" | "assistant";
 };
 
 export type Tour = {

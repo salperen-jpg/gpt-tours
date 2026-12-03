@@ -2,60 +2,49 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   ChatMessage,
-  TokenWithMessage,
   chatResponse,
-  customFetch,
 } from "@/utils";
 import { useState } from "react";
 import { toast } from "@/components/ui/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BreadCrumb } from "@/components";
-import { useLoaderData } from "react-router-dom";
-import { Token } from "./Profile";
 import useTokenAmount from "@/hooks/useToken";
 
 const Chat = () => {
   const queryClient = useQueryClient();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState("");
-  const tokenLoader = useLoaderData() as Token;
 
   const { isPending, data: tokenAmount } = useTokenAmount();
   const isTokenThere = tokenAmount ?? 0;
-  const isTokenEnough = isTokenThere > 300;
+  const isTokenEnough = isTokenThere >= 300;
 
   const result = useMutation({
-    mutationFn: async (query: ChatMessage) => {
-      if (tokenLoader?.tokenAmount < 300) {
-        toast({ description: "you dont have enough token!" });
-        return;
-      }
-      const chatResp = await chatResponse([...messages, query]);
-      if (chatResp === null) {
-        return;
-      }
-      const { content, role, total_tokens } = chatResp as TokenWithMessage;
-      const { data } = await customFetch.patch<{ msg: string; token: number }>(
-        "/token",
-        {
-          usedToken: total_tokens,
-        }
-      );
+    mutationFn: (query: ChatMessage) => chatResponse([...messages, query]),
+    onSuccess: ({ content, role, tokenAmount }) => {
+      setMessages((prev) => [...prev, { content, role }]);
       queryClient.invalidateQueries({ queryKey: ["token"] });
-
       toast({
-        description: `your current token amount is ${data?.token}`,
+        description: `your current token amount is ${tokenAmount}`,
       });
-      setMessages([...messages, { content, role }]);
+    },
+    onError: () => {
+      queryClient.invalidateQueries({ queryKey: ["token"] });
+      toast({
+        description: "chat request failed. Check your token balance and try again.",
+      });
     },
   });
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!text) toast({ description: "please enter a value" });
+    if (!text.trim()) {
+      toast({ description: "please enter a value" });
+      return;
+    }
     const query: ChatMessage = {
       role: "user",
-      content: text,
+      content: text.trim(),
     };
     result.mutate(query);
     setMessages((prev) => [...prev, query]);
@@ -97,10 +86,11 @@ const Chat = () => {
               className="h-12 rounded-none"
               value={text}
               onChange={(e) => setText(e.target.value)}
+              disabled={result.isPending}
             />
             <Button
               className="h-12 border-0 rounded-none"
-              disabled={isPending || !isTokenEnough}
+              disabled={isPending || result.isPending || !isTokenEnough}
             >
               Ask
             </Button>
