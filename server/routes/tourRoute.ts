@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   createTour,
   deleteTour,
+  generateImage,
   getAllTours,
   getTour,
   getTourByCityAndCountry,
@@ -9,12 +10,14 @@ import {
 } from "../controllers/tourController.js";
 import {
   createTourValidator,
+  imageSearchValidator,
   updateTourValidator,
   validateIdParam,
 } from "../middlewares/validatorMiddleware.js";
 
 const router = Router();
 
+router.post("/images", imageSearchValidator, generateImage);
 router.route("/").get(getAllTours).post(createTourValidator, createTour);
 router
   .route("/:id")

@@ -12,10 +12,8 @@ import {
   Tour,
   TourResponse,
   capitalizeCityAndCountry,
-  convertToLatitudeAndLongitude,
   createNewTour,
   customFetch,
-  generateImage,
 } from "@/utils";
 import { QueryClient } from "@tanstack/react-query";
 import { ActionFunction, Form, useActionData } from "react-router-dom";
@@ -35,37 +33,21 @@ export const action =
     country = capitalizeCityAndCountry(country);
     try {
       const {
-        data: { tour },
+        data: { tour: existingTour },
       } = await customFetch.get<IsTourExisting>(`/tours/${city}/${country}`);
-      if (tour) {
+      if (existingTour) {
         toast({ description: "tour already exists!" });
-        return tour;
+        return existingTour;
       }
-      const generateNewTourAI = await createNewTour({ city, country });
-      if (!generateNewTourAI) {
-        toast({ description: "tour can not be generated!" });
-        return null;
-      }
-      const tourImage = await generateImage({ query: country });
-      generateNewTourAI.tour!.image = tourImage as string;
-      const locations = await convertToLatitudeAndLongitude(
-        generateNewTourAI.tour!.stopNames
-      );
-      if (locations) generateNewTourAI.tour!.locations = locations;
-      await customFetch.post("/tours", generateNewTourAI.tour);
-      const { total_tokens } = generateNewTourAI;
-      const { data } = await customFetch.patch<{ msg: string; token: number }>(
-        "/token",
-        {
-          usedToken: total_tokens,
-        }
-      );
+      const createdTourResult = await createNewTour({ city, country });
+      const { tour: createdTour, tokenAmount } = createdTourResult;
       toast({
-        description: `tour saved to db! ,your current token amount is ${data?.token}`,
+        description: `tour saved to db! ,your current token amount is ${tokenAmount}`,
       });
       queryClient.invalidateQueries({ queryKey: ["token"] });
-      return generateNewTourAI.tour;
+      return createdTour;
     } catch (error) {
+      queryClient.invalidateQueries({ queryKey: ["token"] });
       toast({ description: "something went wrong,try again later!" });
       return null;
     }

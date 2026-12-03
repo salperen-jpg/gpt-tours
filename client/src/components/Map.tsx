@@ -8,10 +8,18 @@ type MapProps = {
 };
 
 const Map = ({ locations, stopNames }: MapProps) => {
-  const center = locations?.find((location) => location[0] && location[1]) as [
-    number,
-    number
-  ];
+  const isValidLocation = (location: number[]) =>
+    Number.isFinite(location[0]) &&
+    Number.isFinite(location[1]) &&
+    (location[0] !== 0 || location[1] !== 0);
+  const center = locations?.find(isValidLocation) as
+    | [number, number]
+    | undefined;
+
+  if (!center) {
+    return <p>Map locations are unavailable for this tour.</p>;
+  }
+
   return (
     <section>
       <article className="border-4 border-primary rounded-s">
@@ -24,20 +32,22 @@ const Map = ({ locations, stopNames }: MapProps) => {
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             className="border-solid border-2 rounded-md"
           />
-          {locations
-            ?.filter((loc) => !(loc[0] === 0 && loc[1] === 0))
-            .map((location, index) => {
-              return (
-                <Marker
-                  key={index}
-                  position={[+location[0] || 0, +location[1] || 0]}
-                >
-                  <Popup>
-                    <h3>{stopNames?.[index] ?? ""}</h3>
-                  </Popup>
-                </Marker>
-              );
-            })}
+          {locations?.map((location, index) => {
+            if (!isValidLocation(location)) {
+              return null;
+            }
+
+            return (
+              <Marker
+                key={index}
+                position={[location[0], location[1]]}
+              >
+                <Popup>
+                  <h3>{stopNames?.[index] ?? ""}</h3>
+                </Popup>
+              </Marker>
+            );
+          })}
         </MapContainer>
       </article>
     </section>

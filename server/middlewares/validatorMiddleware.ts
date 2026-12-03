@@ -64,11 +64,12 @@ export const loginValidator = validatorMiddleware([
 ]);
 // TOUR ROUTES
 export const createTourValidator = validatorMiddleware([
-  body("city").notEmpty().withMessage("city can not be empty!"),
-  body("country").notEmpty().withMessage("country can not be empty!"),
-  body("title").notEmpty().withMessage("title can not be empty!"),
-  body("description").notEmpty().withMessage("description can not be empty!"),
-  body("image").notEmpty().withMessage("image can not be empty!"),
+  body("city").isString().trim().notEmpty().withMessage("city is required"),
+  body("country")
+    .isString()
+    .trim()
+    .notEmpty()
+    .withMessage("country is required"),
 ]);
 
 export const updateTourValidator = validatorMiddleware([
@@ -114,4 +115,19 @@ export const queryValidator = validatorMiddleware([
     .isEmail()
     .withMessage("invalid email format"),
   body("message").notEmpty().withMessage("message can not be empty"),
+]);
+
+export const chatValidator = validatorMiddleware([
+  body("messages").isArray({ min: 1 }).withMessage("messages are required"),
+  body("messages.*.role")
+    .isIn(["user", "assistant"])
+    .withMessage("invalid message role"),
+  body("messages.*.content").custom(
+    (content) => content === null || typeof content === "string",
+  ),
+]);
+
+export const imageSearchValidator = validatorMiddleware([
+  body("query").isString().trim().notEmpty().withMessage("query is required"),
+  body("per_page").optional().isInt({ min: 1, max: 80 }),
 ]);

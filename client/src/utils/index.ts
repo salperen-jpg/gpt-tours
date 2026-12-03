@@ -8,4 +8,3 @@ export * from "./services";
 export * from "./helpers";
 export * from "./plans";
 export * from "./price";
-export * from "./geolocation";
